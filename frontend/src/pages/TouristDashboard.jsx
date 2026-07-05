@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { useApp } from "@/context/AppContext";
 import { Link } from "react-router-dom";
-import { Calendar, Heart, Wallet, Ticket, CheckCircle2, Clock, MessageCircle, Map } from "lucide-react";
+import { Calendar, Heart, Wallet, Ticket, CheckCircle2, Clock, MessageCircle, Map, Share2 } from "lucide-react";
 import { ChatDrawer } from "@/components/site/ChatDrawer";
 import { LiveMap } from "@/components/site/LiveMap";
+import { toast } from "sonner";
 
 export default function TouristDashboard() {
   const { t, api, user } = useApp();
@@ -61,6 +62,7 @@ export default function TouristDashboard() {
               <div className="flex items-center gap-2">
                 <button data-testid={`track-${b.id}`} onClick={()=>setTrackId(trackId===b.id?null:b.id)} className="btn-outline text-xs px-3 py-1"><Map size={12}/> Track</button>
                 <button data-testid={`chat-${b.id}`} onClick={()=>setChat(b)} className="btn-outline text-xs px-3 py-1"><MessageCircle size={12}/> Chat</button>
+                <button data-testid={`share-${b.id}`} onClick={()=>{const url=`${window.location.origin}/trip/${b.id}`; navigator.clipboard.writeText(url); toast.success("Share link copied");}} className="btn-outline text-xs px-3 py-1"><Share2 size={12}/> Share</button>
               </div>
             </div>
             {trackId===b.id && (

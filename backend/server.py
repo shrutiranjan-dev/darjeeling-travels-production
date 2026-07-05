@@ -1013,6 +1013,28 @@ async def mark_chat_read(booking_id: str, user=Depends(current_user)):
     return {"ok": True}
 
 
+# ------------------------ Public Trip Sharing ------------------------
+@api.get("/trips/public/{bid}")
+async def public_trip(bid: str):
+    b = await db.bookings.find_one({"id": bid}, {"_id": 0})
+    if not b: raise HTTPException(404, "Trip not found")
+    pkg = None
+    if b.get("package_id"):
+        pkg = await db.packages.find_one({"id": b["package_id"]}, {"_id": 0})
+    # Only return safe, non-sensitive fields
+    return {
+        "id": b["id"],
+        "traveler": b.get("user_name", "A traveller"),
+        "booking_type": b.get("booking_type"),
+        "pickup": b.get("pickup"), "drop": b.get("drop"),
+        "date": b.get("date"), "passengers": b.get("passengers"),
+        "vehicle_type": b.get("vehicle_type"), "status": b.get("status"),
+        "driver_name": b.get("driver_name"),
+        "package": {"title": pkg["title"], "image": pkg["image"], "duration": pkg["duration"],
+                     "description": pkg["description"], "includes": pkg.get("includes", [])} if pkg else None,
+    }
+
+
 @api.get("/")
 async def root():
     return {"message": "Darjeeling Premium Travel API", "razorpay_live": IS_RZP_LIVE}
