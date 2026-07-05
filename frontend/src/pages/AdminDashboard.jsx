@@ -27,6 +27,7 @@ export default function AdminDashboard() {
           <h1 className="font-display text-5xl mt-2">Control room</h1>
         </div>
         <Link to="/admin/cms" data-testid="cms-link" className="btn-primary"><Settings size={16}/> Open CMS</Link>
+        <Link to="/admin/review" data-testid="review-link" className="btn-outline"><ShieldCheck size={16}/> KYC & Payouts</Link>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">

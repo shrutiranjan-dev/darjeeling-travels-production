@@ -19,6 +19,7 @@ import AIPlanner from "@/pages/AIPlanner";
 import DriverKYC from "@/pages/DriverKYC";
 import Wallet from "@/pages/Wallet";
 import AdminCMS from "@/pages/AdminCMS";
+import AdminReview from "@/pages/AdminReview";
 import { SOSButton } from "@/components/site/SOSButton";
 
 function App() {
@@ -48,6 +49,7 @@ function App() {
             <Route path="/driver/kyc" element={<DriverKYC/>}/>
             <Route path="/admin" element={<AdminDashboard/>}/>
             <Route path="/admin/cms" element={<AdminCMS/>}/>
+            <Route path="/admin/review" element={<AdminReview/>}/>
             <Route path="/wallet" element={<Wallet/>}/>
           </Routes>
           <SOSButton/>
