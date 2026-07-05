@@ -99,17 +99,11 @@ export default function Booking() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <label className="block">
                 <span className="text-xs uppercase tracking-[0.22em] text-[color:var(--muted)]">{t.hero.pickup}</span>
-                <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-3 mt-1">
-                  <MapPin size={16} className="text-[color:var(--tea)]"/>
-                  <input data-testid="bk-pickup" value={pickup} onChange={e=>setPickup(e.target.value)} className="flex-1 bg-transparent outline-none text-sm"/>
-                </div>
+                <div className="mt-1"><LocationSelect value={pickup} onChange={setPickup} placeholder="Pickup point" accent="var(--tea)" testid="bk-pickup"/></div>
               </label>
               <label className="block">
                 <span className="text-xs uppercase tracking-[0.22em] text-[color:var(--muted)]">{t.hero.drop}</span>
-                <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-3 mt-1">
-                  <MapPin size={16} className="text-[color:var(--sunrise)]"/>
-                  <input data-testid="bk-drop" value={drop} onChange={e=>setDrop(e.target.value)} className="flex-1 bg-transparent outline-none text-sm"/>
-                </div>
+                <div className="mt-1"><LocationSelect value={drop} onChange={setDrop} placeholder="Destination" accent="var(--sunrise)" testid="bk-drop"/></div>
               </label>
               <label className="block">
                 <span className="text-xs uppercase tracking-[0.22em] text-[color:var(--muted)]">{t.hero.date}</span>

@@ -33,10 +33,12 @@ export const LocationSelect = ({ value, onChange, placeholder, accent = "var(--t
     document.addEventListener("mousedown", on);
     return () => document.removeEventListener("mousedown", on);
   }, []);
-  const list = DARJEELING_LOCATIONS.filter(l =>
-    !q.trim() || l.name.toLowerCase().includes(q.toLowerCase()) || l.region.toLowerCase().includes(q.toLowerCase())
-  );
-  const pick = (l) => { onChange(l.name); setQ(l.name); setOpen(false); };
+  const list = DARJEELING_LOCATIONS.filter(l => {
+    const s = q.trim().toLowerCase();
+    if (!s || l.name.toLowerCase() === s) return true;
+    return l.name.toLowerCase().includes(s) || l.region.toLowerCase().includes(s);
+  });
+  const pick = (l) => { onChange(l.name); setQ(l.name); setOpen(false); ref.current?.querySelector("input")?.blur(); };
   return (
     <div ref={ref} className="relative">
       <div className="flex items-center gap-2 bg-white rounded-xl px-3 py-3 border border-gray-100 focus-within:border-[color:var(--tea)]">
