@@ -1,39 +1,40 @@
 # Darjeeling Premium Travel Platform — PRD
 
 ## Original Problem Statement
-Build a premium, world-class travel platform for Darjeeling, West Bengal. A complete tourism ecosystem connecting tourists with verified drivers, tour operators, hotels, packages and experiences — combining the best of Airbnb, Booking.com, Uber and MakeMyTrip. Awwwards-worthy UI, multilingual (EN/BN/HI), tourist/driver/admin dashboards, AI trip planner, Razorpay payments.
-
-## User Choices
-- Stack: React (CRA) + FastAPI + MongoDB
-- Scope: Full ecosystem (Tourist + Driver + Admin)
-- AI: Claude Sonnet 4.5 via Emergent LLM key
-- Payments: Razorpay (demo mode until keys provided)
-- Media: Unsplash / Pexels images
+Build a premium, world-class travel platform for Darjeeling: complete tourism ecosystem (tourists + verified drivers + admin), multilingual EN/BN/HI, AI trip planner, Razorpay payments, Awwwards-worthy UI.
 
 ## Personas
-- **Tourist** — browses, plans, books, pays, tracks trips, uses AI planner
-- **Driver** — receives requests, accepts/completes rides, tracks earnings
-- **Admin** — oversees users, drivers, revenue, verifies drivers
+- **Tourist** — browses, plans, books, pays, tracks trips live, uses AI planner, chats with driver, SOS
+- **Driver** — accepts/completes rides, chats with tourist, tracks earnings, availability toggle, broadcasts location
+- **Admin** — verifies drivers, oversees revenue, monitors SOS, CMS for content
 
-## Implemented (2026-02-05)
-- Cinematic hero with ken-burns bg, luxury glass search card, live weather badge
-- Signature packages bento grid, destinations editorial, fleet showcase, verified drivers, testimonials, marquee, FAQ, premium footer
-- Multilingual: EN / BN / HI switchable instantly (i18n dictionary)
-- Auth (JWT + bcrypt) with tourist / driver / admin roles + seeded demo accounts
-- Booking flow (7 types: airport, sightseeing, hourly, oneway, roundtrip, multiday, package) with Razorpay checkout (demo fallback)
-- Tourist dashboard (upcoming/past/wallet/saved)
-- Driver dashboard (availability toggle, pending requests, accept/complete, earnings)
-- Admin dashboard (aggregate stats, revenue, driver verification)
-- AI Trip Planner streaming Claude Sonnet 4.5 → structured day-wise JSON
-- Weather API, seeded packages/destinations/vehicles/hotels/drivers
+## Implemented — v1 (2026-02-05)
+- Cinematic hero + luxury search card + weather badge
+- Signature packages bento, editorial destinations, fleet, verified drivers, testimonials, marquee, FAQ, footer
+- Multilingual EN / BN / HI (instant switch)
+- JWT auth (tourist/driver/admin) + seeded demo accounts
+- 7 booking types + Razorpay demo checkout
+- Tourist / Driver / Admin dashboards
+- AI Trip Planner (Claude Sonnet 4.5) streaming JSON
 
-## Backlog
-- **P1**: Real Razorpay keys wiring, Google Maps + live driver tracking, SOS button flow, wallet/coupons/referrals
-- **P1**: Nepali translation, chat with driver/support
-- **P2**: Firebase notifications, offline maps, itinerary sharing, travel journal, admin CMS + coupon management
-- **P2**: Photography spots, hidden gems, tea festival calendar, road/traffic alerts
+## Implemented — v2 (2026-02-05)
+- **Nepali locale** added (4 languages total)
+- **In-app Notifications** — bell in navbar, per-user notification collection, driver alerts on new bookings
+- **Real-time Chat** — WebSocket `/api/ws/chat/{booking_id}` with history persisted in Mongo, drawer UI on both dashboards
+- **Live Driver Tracking** — Leaflet + OpenStreetMap map, driver auto-broadcasts location every 10s when online, tourist tracks with 5s polling
+- **SOS Flow** — Floating red button (tourists only) → sends geolocation + notifies admins + emergency contact form + helpline (100/102/1363)
+- **Wallet + Referrals** — Every user gets a referral code, redeem gives ₹200 to both, transaction history
+- **Coupons** — Seeded SUNRISE10 & TEATIME500, `/api/coupons/validate` for pricing, admin can add/delete
+- **Admin CMS** — Tabs for packages, destinations, hotels, coupons with create + delete flows + image upload via Emergent Object Storage
 
 ## Demo Credentials
-- tourist@demo.com / password123
-- driver@demo.com / password123
-- admin@demo.com / password123
+- tourist@demo.com / driver@demo.com / admin@demo.com — password `password123`
+
+## Backlog (P1/P2)
+- Real Razorpay live keys + webhook (currently demo)
+- Firebase FCM push (in-app only for now)
+- Driver document upload (KYC), payout flow
+- Nepali translations for full booking + AI planner strings
+- Photography spots, hidden gems, tea festival calendar, road/traffic alerts
+- Presence indicators + typing in chat, message read receipts
+- Trip sharing page (public URL after booking)
