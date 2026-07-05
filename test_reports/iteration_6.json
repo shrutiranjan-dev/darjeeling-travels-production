@@ -1,0 +1,42 @@
+{
+  "summary": "Frontend-only smoke tested Home LocationSelect dropdowns, hero -> /booking navigation with prefill, /booking form location fields, and TouristDashboard live tracking button. Home hero dropdowns work; but /booking form and dashboard track button do NOT match the spec (both are pre-refactor).",
+  "tested_scope": ["frontend", "integration"],
+  "passed": [
+    "Home hero LocationSelect: search-pickup menu opens on focus (search-pickup-menu visible)",
+    "Home hero LocationSelect: typing 'tiger' filters list to 'Tiger Hill' only; clicking option sets input value to 'Tiger Hill'",
+    "Home hero LocationSelect: search-drop opens and selecting 'Mirik Lake' sets value",
+    "Empty-date validation: hero-search-btn shows toast 'Please select a travel date'",
+    "hero-search-btn navigates to /booking?type=sightseeing&pickup=Tiger+Hill&drop=Mirik+Lake&date=... with query params",
+    "Booking page bk-pickup and bk-drop are prefilled with 'Tiger Hill' and 'Mirik Lake' from URL params",
+    "Tourist login (tourist@demo.com) succeeds and /me loads 2 upcoming bookings",
+    "Track button toggles Leaflet map on/off (data-testid='live-map' appears and disappears correctly)"
+  ],
+  "failed": [
+    {
+      "area": "Booking form (Booking.jsx lines 100-113)",
+      "issue": "bk-pickup and bk-drop are still plain <input> elements, NOT the LocationSelect dropdown. bk-pickup-menu / bk-drop-menu never appear on focus. Spec explicitly requires the same dropdown behavior as home hero.",
+      "evidence": "BK_PICKUP_MENU_OPEN=False after focusing bk-pickup. grep shows plain <input data-testid='bk-pickup'> at line 104. LocationSelect is imported but not used for these two fields.",
+      "priority": "HIGH"
+    },
+    {
+      "area": "TouristDashboard track button (TouristDashboard.jsx line 63)",
+      "issue": "Track button is not the prominent GREEN 'Live tracking' button with pulsing dot. Label stays 'Track' both before and after click (does not switch to 'Hide map'). Uses btn-outline class only — no green/emerald background, no animate-pulse indicator.",
+      "evidence": "TRACK_LABEL='Track' before click, NEW_LABEL='Track' after click. TRACK_CLASSES='btn-outline text-xs px-3 py-1'. HAS_GREEN=False, HAS_PULSE=False.",
+      "priority": "HIGH"
+    },
+    {
+      "area": "Home hero LocationSelect UX",
+      "issue": "On initial focus with prefilled 'NJP Railway Station', menu shows only 1 filtered option instead of ≥15. Spec expects ≥15 options visible on focus. User must clear input to browse all locations. Also menu did not close immediately after picking an option (setOpen(false) called but menu still visible ~300ms after click due to input retaining focus and value match).",
+      "evidence": "PICKUP_OPTIONS_COUNT=1 on first focus; MENU_CLOSED=False right after clicking Tiger Hill option.",
+      "priority": "MEDIUM"
+    }
+  ],
+  "action_items": [
+    "Refactor /app/frontend/src/pages/Booking.jsx: replace the plain <input data-testid='bk-pickup'> and <input data-testid='bk-drop'> blocks with <LocationSelect value=... onChange=... testid='bk-pickup'/> and testid='bk-drop' (LocationSelect is already imported).",
+    "Update TouristDashboard.jsx track button: change to prominent green style (e.g., bg-green-600 text-white), add pulsing dot (span with animate-pulse), and switch label between 'Live tracking' (default) and 'Hide map' (when trackId===b.id).",
+    "In LocationSelect, on focus show the full list even if input matches a value (e.g., reset filter when opening from focus while value exactly equals an option name), and force close after pick (blur the input or clear focus)."
+  ],
+  "success_rate": {"backend": "not tested", "frontend": "60%"},
+  "retest_needed": true,
+  "full_testing_deferred": true
+}

@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate } from "react-router-dom";
 import { useApp } from "@/context/AppContext";
 import { toast } from "sonner";
 import { CalendarDays, Users, MapPin, ShieldCheck, CreditCard } from "lucide-react";
+import { LocationSelect } from "@/components/site/LocationSelect";
 
 export default function Booking() {
   const { t, api, user, API } = useApp();

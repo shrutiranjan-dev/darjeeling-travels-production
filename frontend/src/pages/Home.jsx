@@ -4,6 +4,7 @@ import { useApp } from "@/context/AppContext";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { Search, Users, Car, CalendarDays, ArrowUpRight, Star, ShieldCheck, MapPin, Thermometer, Sunrise, Snowflake, Sun, Cloud } from "lucide-react";
+import { LocationSelect } from "@/components/site/LocationSelect";
 
 const HERO_BG = "https://images.pexels.com/photos/103875/pexels-photo-103875.jpeg?auto=compress&cs=tinysrgb&h=1200&w=1920";
 
@@ -57,17 +58,11 @@ const HeroSearchCard = () => {
       <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
         <label className="md:col-span-4 flex flex-col gap-1">
           <span className="text-[10px] tracking-[0.22em] uppercase text-[color:var(--muted)]">{t.hero.pickup}</span>
-          <div className="flex items-center gap-2 bg-white rounded-xl px-3 py-3 border border-gray-100">
-            <MapPin size={16} className="text-[color:var(--tea)]"/>
-            <input data-testid="search-pickup" value={pickup} onChange={e=>setPickup(e.target.value)} className="flex-1 text-sm outline-none bg-transparent"/>
-          </div>
+          <LocationSelect value={pickup} onChange={setPickup} placeholder="e.g. NJP Railway Station" accent="var(--tea)" testid="search-pickup"/>
         </label>
         <label className="md:col-span-4 flex flex-col gap-1">
           <span className="text-[10px] tracking-[0.22em] uppercase text-[color:var(--muted)]">{t.hero.drop}</span>
-          <div className="flex items-center gap-2 bg-white rounded-xl px-3 py-3 border border-gray-100">
-            <MapPin size={16} className="text-[color:var(--sunrise)]"/>
-            <input data-testid="search-drop" value={drop} onChange={e=>setDrop(e.target.value)} className="flex-1 text-sm outline-none bg-transparent"/>
-          </div>
+          <LocationSelect value={drop} onChange={setDrop} placeholder="e.g. Tiger Hill" accent="var(--sunrise)" testid="search-drop"/>
         </label>
         <label className="md:col-span-2 flex flex-col gap-1">
           <span className="text-[10px] tracking-[0.22em] uppercase text-[color:var(--muted)]">{t.hero.date}</span>
