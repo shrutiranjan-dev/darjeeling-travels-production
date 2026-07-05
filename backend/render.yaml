@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: darjeeling-travels-api
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: MONGO_URL
+        sync: false
+      - key: DB_NAME
+        value: darjeeling_travels
+      - key: JWT_SECRET
+        sync: false
+      - key: CORS_ORIGINS
+        value: https://frontend-sage-pi-59.vercel.app
