@@ -1,0 +1,19 @@
+{
+  "summary": "Frontend E2E validated end-to-end on preview URL. Home renders (hero, weather, 6 package cards). Language switch EN<->BN works (hero title changes to Bengali). Nav to /packages (6 cards), /destinations, /vehicles, /ai-planner all load. Tourist login (tourist@demo.com) redirects to /me and shows stat-upcoming. Booking flow (pkg-tiger-hill) via pay-btn confirms in demo mode and redirects to /me with 2 upcoming bookings visible. Driver login redirects to /driver with 'pending' section. Admin login redirects to /admin showing 5 users, 1 driver, 3 bookings, revenue ₹13,500 with recent bookings and drivers list. Registration of new unique tourist auto-logs in and lands on /me dashboard.",
+  "tested_scope": ["frontend", "auth", "integration"],
+  "passed": [
+    "Homepage hero-search-card, weather-widget, 6 package cards render",
+    "Language selector: EN -> BN hero title changes ('যেখানে মেঘ পাহাড় ছুঁয়ে যায়'), switch back to EN",
+    "Nav: /packages (6 pkg cards), /destinations, /vehicles, /ai-planner load",
+    "Tourist login -> /me with stat-upcoming visible",
+    "Booking flow: fill bk-date + pay-btn -> /me with upcoming bookings",
+    "Driver login -> /driver with Pending requests section",
+    "Admin login -> /admin with stats and recent bookings + drivers",
+    "Registration new tourist -> auto-login -> /me dashboard"
+  ],
+  "failed": [],
+  "action_items": [],
+  "success_rate": {"backend": "n/a (deferred)", "frontend": "100%"},
+  "retest_needed": false,
+  "full_testing_deferred": true
+}

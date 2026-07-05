@@ -1,54 +1,51 @@
-import { useEffect } from "react";
+import React, { useEffect } from "react";
 import "@/App.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
-import { HOME } from "@/constants/testIds";
+import { Toaster } from "@/components/ui/sonner";
+import { AppProvider } from "@/context/AppContext";
+import { Navbar } from "@/components/site/Navbar";
+import { Footer } from "@/components/site/Footer";
+import Home from "@/pages/Home";
+import Packages from "@/pages/Packages";
+import Destinations from "@/pages/Destinations";
+import Vehicles from "@/pages/Vehicles";
+import Booking from "@/pages/Booking";
+import Auth from "@/pages/Auth";
+import TouristDashboard from "@/pages/TouristDashboard";
+import DriverDashboard from "@/pages/DriverDashboard";
+import AdminDashboard from "@/pages/AdminDashboard";
+import AIPlanner from "@/pages/AIPlanner";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
-
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
-
+function App() {
   useEffect(() => {
-    helloWorldApi();
+    // Load Razorpay checkout script (safe if unused)
+    const s = document.createElement("script");
+    s.src = "https://checkout.razorpay.com/v1/checkout.js"; s.async = true;
+    document.body.appendChild(s);
   }, []);
 
   return (
-    <div>
-      <header className="App-header">
-        <a
-          data-testid={HOME.emergentLink}
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
-};
-
-function App() {
-  return (
     <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+      <AppProvider>
+        <BrowserRouter>
+          <Navbar/>
+          <Routes>
+            <Route path="/" element={<Home/>}/>
+            <Route path="/packages" element={<Packages/>}/>
+            <Route path="/destinations" element={<Destinations/>}/>
+            <Route path="/vehicles" element={<Vehicles/>}/>
+            <Route path="/ai-planner" element={<AIPlanner/>}/>
+            <Route path="/booking" element={<Booking/>}/>
+            <Route path="/login" element={<Auth mode="login"/>}/>
+            <Route path="/register" element={<Auth mode="register"/>}/>
+            <Route path="/me" element={<TouristDashboard/>}/>
+            <Route path="/driver" element={<DriverDashboard/>}/>
+            <Route path="/admin" element={<AdminDashboard/>}/>
+          </Routes>
+          <Footer/>
+          <Toaster position="top-center" richColors/>
+        </BrowserRouter>
+      </AppProvider>
     </div>
   );
 }
