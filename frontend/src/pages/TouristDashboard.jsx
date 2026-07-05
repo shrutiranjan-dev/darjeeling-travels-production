@@ -60,7 +60,7 @@ export default function TouristDashboard() {
             <div className="flex items-center justify-between mt-4">
               <div className="font-mono2">₹{b.price?.toLocaleString?.() || b.price}</div>
               <div className="flex items-center gap-2">
-                <button data-testid={`track-${b.id}`} onClick={()=>setTrackId(trackId===b.id?null:b.id)} className="btn-outline text-xs px-3 py-1"><Map size={12}/> Track</button>
+                <button data-testid={`track-${b.id}`} onClick={()=>setTrackId(trackId===b.id?null:b.id)} className={`text-xs px-3 py-1 rounded-full flex items-center gap-1 ${trackId===b.id ? "bg-[color:var(--forest)] text-white" : "bg-green-600 text-white hover:bg-green-700"}`}><span className="inline-block w-1.5 h-1.5 rounded-full bg-white animate-pulse"/><Map size={12}/> {trackId===b.id ? "Hide map" : "Live tracking"}</button>
                 <button data-testid={`chat-${b.id}`} onClick={()=>setChat(b)} className="btn-outline text-xs px-3 py-1"><MessageCircle size={12}/> Chat</button>
                 <button data-testid={`share-${b.id}`} onClick={()=>{const url=`${window.location.origin}/trip/${b.id}`; navigator.clipboard.writeText(url); toast.success("Share link copied");}} className="btn-outline text-xs px-3 py-1"><Share2 size={12}/> Share</button>
               </div>
