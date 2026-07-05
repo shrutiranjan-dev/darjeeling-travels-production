@@ -1,16 +1,27 @@
 import React, { useEffect, useState } from "react";
 import { useApp } from "@/context/AppContext";
 import { toast } from "sonner";
-import { Car, Wallet, Star, MapPin, Phone, CheckCircle2 } from "lucide-react";
+import { Car, Wallet, Star, MapPin, Phone, CheckCircle2, MessageCircle } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
+import { ChatDrawer } from "@/components/site/ChatDrawer";
 
 export default function DriverDashboard() {
   const { t, api, user } = useApp();
   const [bookings, setBookings] = useState([]);
   const [online, setOnline] = useState(true);
+  const [chat, setChat] = useState(null);
 
   const refresh = () => api.get("/bookings/driver").then(r=>setBookings(r.data)).catch(()=>{});
   useEffect(() => { if(user) refresh(); }, [user]);
+  useEffect(() => {
+    if (!online || !user || user.role !== "driver") return;
+    // broadcast a simulated location around Darjeeling every 10s
+    const send = () => {
+      const jitter = () => (Math.random() - 0.5) * 0.01;
+      api.post("/driver/location", { lat: 27.036 + jitter(), lng: 88.263 + jitter() }).catch(()=>{});
+    };
+    send(); const t = setInterval(send, 10000); return () => clearInterval(t);
+  }, [online, user]);
 
   if (!user) return <div className="pt-32 container-x">Sign in required.</div>;
   if (user.role !== "driver") return <div className="pt-32 container-x">Driver access only.</div>;
@@ -83,12 +94,14 @@ export default function DriverDashboard() {
               <span className="font-mono2">₹{b.price?.toLocaleString?.()}</span>
               <div className="flex gap-2">
                 <button className="btn-outline text-sm px-3 py-1"><Phone size={12}/> Call</button>
+                <button data-testid={`drv-chat-${b.id}`} onClick={()=>setChat(b)} className="btn-outline text-sm px-3 py-1"><MessageCircle size={12}/> Chat</button>
                 {b.status !== "completed" && <button onClick={()=>complete(b.id)} data-testid={`complete-${b.id}`} className="btn-primary text-sm px-3 py-1">{t.dash.complete}</button>}
               </div>
             </div>
           </div>
         ))}
       </div>
+      <ChatDrawer bookingId={chat?.id} driverName={chat?.user_name || "Guest"} open={!!chat} onClose={()=>setChat(null)}/>
     </div>
   );
 }

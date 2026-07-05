@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useApp } from "@/context/AppContext";
-import { Users, Car, Ticket, DollarSign, ShieldCheck } from "lucide-react";
+import { Users, Car, Ticket, DollarSign, ShieldCheck, AlertOctagon, Settings } from "lucide-react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 export default function AdminDashboard() {
@@ -20,8 +21,13 @@ export default function AdminDashboard() {
 
   return (
     <div className="pt-32 pb-24 container-x">
-      <div className="eyebrow">Operations</div>
-      <h1 className="font-display text-5xl mt-2">Control room</h1>
+      <div className="flex items-center justify-between flex-wrap gap-4">
+        <div>
+          <div className="eyebrow">Operations</div>
+          <h1 className="font-display text-5xl mt-2">Control room</h1>
+        </div>
+        <Link to="/admin/cms" data-testid="cms-link" className="btn-primary"><Settings size={16}/> Open CMS</Link>
+      </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
         {[

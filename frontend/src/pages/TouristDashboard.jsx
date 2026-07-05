@@ -1,12 +1,22 @@
 import React, { useEffect, useState } from "react";
 import { useApp } from "@/context/AppContext";
 import { Link } from "react-router-dom";
-import { Calendar, Heart, Wallet, Ticket, CheckCircle2, Clock } from "lucide-react";
+import { Calendar, Heart, Wallet, Ticket, CheckCircle2, Clock, MessageCircle, Map } from "lucide-react";
+import { ChatDrawer } from "@/components/site/ChatDrawer";
+import { LiveMap } from "@/components/site/LiveMap";
 
 export default function TouristDashboard() {
   const { t, api, user } = useApp();
   const [bookings, setBookings] = useState([]);
+  const [chat, setChat] = useState(null);
+  const [trackId, setTrackId] = useState(null);
+  const [track, setTrack] = useState(null);
   useEffect(() => { if(user) api.get("/bookings/mine").then(r=>setBookings(r.data)); }, [user]);
+  useEffect(() => {
+    if (!trackId) return;
+    const load = () => api.get(`/booking/${trackId}/track`).then(r=>setTrack(r.data)).catch(()=>{});
+    load(); const t = setInterval(load, 5000); return () => clearInterval(t);
+  }, [trackId]);
   if (!user) return <div className="pt-32 container-x">Sign in required.</div>;
   const upcoming = bookings.filter(b=>["pending","accepted","confirmed"].includes(b.status));
   const past = bookings.filter(b=>["completed","cancelled"].includes(b.status));
@@ -17,6 +27,7 @@ export default function TouristDashboard() {
           <div className="eyebrow">Namaste</div>
           <h1 className="font-display text-5xl mt-2">Hello, {user.name.split(" ")[0]}</h1>
         </div>
+        <Link to="/wallet" className="btn-outline">Wallet & referrals</Link>
         <Link to="/packages" className="btn-primary">Book another trip</Link>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
@@ -47,11 +58,20 @@ export default function TouristDashboard() {
             <div className="flex items-center gap-3 text-xs text-[color:var(--ink2)] mt-2"><Clock size={12}/> {b.date} · {b.passengers} pax · {b.vehicle_type}</div>
             <div className="flex items-center justify-between mt-4">
               <div className="font-mono2">₹{b.price?.toLocaleString?.() || b.price}</div>
-              <span className="text-xs text-[color:var(--muted)] flex items-center gap-1"><Ticket size={12}/> #{b.id.slice(0,8)}</span>
+              <div className="flex items-center gap-2">
+                <button data-testid={`track-${b.id}`} onClick={()=>setTrackId(trackId===b.id?null:b.id)} className="btn-outline text-xs px-3 py-1"><Map size={12}/> Track</button>
+                <button data-testid={`chat-${b.id}`} onClick={()=>setChat(b)} className="btn-outline text-xs px-3 py-1"><MessageCircle size={12}/> Chat</button>
+              </div>
             </div>
+            {trackId===b.id && (
+              <div className="mt-4">
+                <LiveMap driver={track?.driver_location} height={280}/>
+              </div>
+            )}
           </div>
         ))}
       </div>
+      <ChatDrawer bookingId={chat?.id} driverName={chat?.driver_name || "Driver"} open={!!chat} onClose={()=>setChat(null)}/>
 
       <h2 className="font-display text-3xl mt-12">{t.dash.past}</h2>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">

@@ -16,6 +16,10 @@ import DriverDashboard from "@/pages/DriverDashboard";
 import AdminDashboard from "@/pages/AdminDashboard";
 import AIPlanner from "@/pages/AIPlanner";
 
+import Wallet from "@/pages/Wallet";
+import AdminCMS from "@/pages/AdminCMS";
+import { SOSButton } from "@/components/site/SOSButton";
+
 function App() {
   useEffect(() => {
     // Load Razorpay checkout script (safe if unused)
@@ -41,7 +45,10 @@ function App() {
             <Route path="/me" element={<TouristDashboard/>}/>
             <Route path="/driver" element={<DriverDashboard/>}/>
             <Route path="/admin" element={<AdminDashboard/>}/>
+            <Route path="/admin/cms" element={<AdminCMS/>}/>
+            <Route path="/wallet" element={<Wallet/>}/>
           </Routes>
+          <SOSButton/>
           <Footer/>
           <Toaster position="top-center" richColors/>
         </BrowserRouter>

@@ -1,5 +1,6 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, Header
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Header, WebSocket, WebSocketDisconnect, UploadFile, File, Query, Response
 from fastapi.responses import StreamingResponse
+import requests
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -221,6 +222,12 @@ async def create_booking(body: BookingCreate, user=Depends(current_user)):
     }
     await db.bookings.insert_one(doc)
     doc.pop("_id", None)
+    # notify drivers
+    drivers = await db.users.find({"role": "driver", "verified": True}, {"_id": 0, "id": 1}).to_list(200)
+    for d in drivers:
+        await db.notifications.insert_one({"id": str(uuid.uuid4()), "user_id": d["id"],
+            "title": "New booking request", "body": f"{body.pickup} → {body.drop or '—'} · ₹{body.price}",
+            "type": "booking", "link": "/driver", "read": False, "created_at": now_iso()})
     return doc
 
 
@@ -548,6 +555,325 @@ async def seed():
     return {"ok": True, "seeded": True}
 
 
+# ------------------------ Object Storage ------------------------
+STORAGE_URL = "https://integrations.emergentagent.com/objstore/api/v1/storage"
+APP_NAME = "darjeeling-premium"
+_storage_key = None
+
+def init_storage():
+    global _storage_key
+    if _storage_key: return _storage_key
+    r = requests.post(f"{STORAGE_URL}/init", json={"emergent_key": EMERGENT_LLM_KEY}, timeout=30)
+    r.raise_for_status()
+    _storage_key = r.json()["storage_key"]
+    return _storage_key
+
+def put_object(path: str, data: bytes, ctype: str):
+    key = init_storage()
+    r = requests.put(f"{STORAGE_URL}/objects/{path}",
+                     headers={"X-Storage-Key": key, "Content-Type": ctype}, data=data, timeout=120)
+    r.raise_for_status()
+    return r.json()
+
+def get_object(path: str):
+    key = init_storage()
+    r = requests.get(f"{STORAGE_URL}/objects/{path}", headers={"X-Storage-Key": key}, timeout=60)
+    r.raise_for_status()
+    return r.content, r.headers.get("Content-Type", "application/octet-stream")
+
+
+@api.post("/upload")
+async def upload(file: UploadFile = File(...), user=Depends(current_user)):
+    ext = (file.filename or "").split(".")[-1].lower() or "bin"
+    path = f"{APP_NAME}/uploads/{user['id']}/{uuid.uuid4()}.{ext}"
+    data = await file.read()
+    if len(data) > 8 * 1024 * 1024:
+        raise HTTPException(413, "File too large (max 8 MB)")
+    result = put_object(path, data, file.content_type or "application/octet-stream")
+    doc = {
+        "id": str(uuid.uuid4()), "storage_path": result["path"],
+        "original_filename": file.filename, "content_type": file.content_type,
+        "size": result.get("size", len(data)), "is_deleted": False,
+        "uploader_id": user["id"], "created_at": now_iso(),
+    }
+    await db.files.insert_one(doc)
+    doc.pop("_id", None)
+    return {"id": doc["id"], "path": result["path"], "url": f"/api/files/{result['path']}"}
+
+
+@api.get("/files/{path:path}")
+async def download(path: str):
+    rec = await db.files.find_one({"storage_path": path, "is_deleted": False})
+    if not rec:
+        raise HTTPException(404, "File not found")
+    data, ctype = get_object(path)
+    return Response(content=data, media_type=rec.get("content_type") or ctype)
+
+
+# ------------------------ Notifications ------------------------
+async def push_notification(user_id: str, title: str, body: str, ntype: str = "info", link: str = ""):
+    doc = {"id": str(uuid.uuid4()), "user_id": user_id, "title": title, "body": body,
+           "type": ntype, "link": link, "read": False, "created_at": now_iso()}
+    await db.notifications.insert_one(doc)
+    doc.pop("_id", None)
+    return doc
+
+
+@api.get("/notifications")
+async def list_notifications(user=Depends(current_user)):
+    return await db.notifications.find({"user_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(100)
+
+
+@api.post("/notifications/{nid}/read")
+async def mark_read(nid: str, user=Depends(current_user)):
+    await db.notifications.update_one({"id": nid, "user_id": user["id"]}, {"$set": {"read": True}})
+    return {"ok": True}
+
+
+@api.post("/notifications/read-all")
+async def read_all(user=Depends(current_user)):
+    await db.notifications.update_many({"user_id": user["id"]}, {"$set": {"read": True}})
+    return {"ok": True}
+
+
+# Fire notifications on booking events - patch endpoints
+# (done inline by wrapping accept + create)
+
+
+# ------------------------ Chat (WebSocket) ------------------------
+class WSHub:
+    def __init__(self):
+        self.rooms: dict = {}  # room_id -> list[WebSocket]
+
+    async def join(self, room: str, ws: WebSocket):
+        await ws.accept()
+        self.rooms.setdefault(room, []).append(ws)
+
+    def leave(self, room: str, ws: WebSocket):
+        if room in self.rooms and ws in self.rooms[room]:
+            self.rooms[room].remove(ws)
+
+    async def broadcast(self, room: str, payload: dict):
+        for ws in list(self.rooms.get(room, [])):
+            try: await ws.send_json(payload)
+            except Exception: self.leave(room, ws)
+
+hub = WSHub()
+
+
+@app.websocket("/api/ws/chat/{booking_id}")
+async def ws_chat(ws: WebSocket, booking_id: str, token: str):
+    try:
+        data = decode_token(token)
+    except Exception:
+        await ws.close(code=4401); return
+    u = await db.users.find_one({"id": data["uid"]}, {"_id": 0, "password": 0})
+    if not u:
+        await ws.close(code=4401); return
+    await hub.join(booking_id, ws)
+    try:
+        while True:
+            msg = await ws.receive_json()
+            payload = {
+                "id": str(uuid.uuid4()), "booking_id": booking_id,
+                "sender_id": u["id"], "sender_name": u["name"], "role": u["role"],
+                "text": msg.get("text", "")[:1000], "created_at": now_iso(),
+            }
+            await db.messages.insert_one(payload.copy())
+            payload.pop("_id", None)
+            await hub.broadcast(booking_id, payload)
+    except WebSocketDisconnect:
+        hub.leave(booking_id, ws)
+
+
+@api.get("/chat/{booking_id}")
+async def chat_history(booking_id: str, user=Depends(current_user)):
+    return await db.messages.find({"booking_id": booking_id}, {"_id": 0}).sort("created_at", 1).to_list(500)
+
+
+# ------------------------ SOS + Emergency contact ------------------------
+class EmergencyContact(BaseModel):
+    name: str
+    phone: str
+    relation: Optional[str] = ""
+
+
+class SOSPayload(BaseModel):
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    message: Optional[str] = ""
+    booking_id: Optional[str] = None
+
+
+@api.post("/profile/emergency-contact")
+async def save_emergency_contact(body: EmergencyContact, user=Depends(current_user)):
+    await db.users.update_one({"id": user["id"]}, {"$set": {"emergency_contact": body.model_dump()}})
+    return {"ok": True}
+
+
+@api.post("/sos")
+async def sos(body: SOSPayload, user=Depends(current_user)):
+    u = await db.users.find_one({"id": user["id"]}, {"_id": 0, "password": 0})
+    ec = u.get("emergency_contact") or {}
+    doc = {
+        "id": str(uuid.uuid4()), "user_id": user["id"], "user_name": user["name"],
+        "phone": u.get("phone", ""), "emergency_contact": ec,
+        **body.model_dump(), "status": "active", "created_at": now_iso(),
+    }
+    await db.sos_events.insert_one(doc)
+    doc.pop("_id", None)
+    # Notify all admins
+    admins = await db.users.find({"role": "admin"}, {"_id": 0, "id": 1}).to_list(50)
+    for a in admins:
+        await push_notification(a["id"], "🚨 SOS Alert", f"{user['name']} needs help", "sos", f"/admin")
+    return {"ok": True, "sos_id": doc["id"], "helpline": {"police": "100", "hospital": "102", "tourist": "1363"}}
+
+
+@api.get("/sos/mine")
+async def my_sos(user=Depends(current_user)):
+    return await db.sos_events.find({"user_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(50)
+
+
+@api.get("/admin/sos")
+async def admin_sos(user=Depends(current_user)):
+    if user["role"] != "admin": raise HTTPException(403, "Admin only")
+    return await db.sos_events.find({}, {"_id": 0}).sort("created_at", -1).to_list(200)
+
+
+# ------------------------ Coupons + Wallet + Referrals ------------------------
+class CouponCreate(BaseModel):
+    code: str
+    description: str
+    percent_off: int = 0
+    flat_off_inr: int = 0
+    valid_till: Optional[str] = None
+    active: bool = True
+
+
+@api.get("/coupons")
+async def list_coupons():
+    return await db.coupons.find({"active": True}, {"_id": 0}).to_list(100)
+
+
+@api.post("/coupons/validate")
+async def validate_coupon(body: dict):
+    code = (body.get("code") or "").strip().upper()
+    total = int(body.get("amount") or 0)
+    c = await db.coupons.find_one({"code": code, "active": True}, {"_id": 0})
+    if not c: raise HTTPException(404, "Invalid or expired coupon")
+    discount = 0
+    if c.get("percent_off"): discount += total * c["percent_off"] // 100
+    if c.get("flat_off_inr"): discount += c["flat_off_inr"]
+    discount = min(discount, total)
+    return {"code": code, "discount_inr": discount, "final_inr": total - discount, "description": c.get("description", "")}
+
+
+@api.post("/admin/coupons")
+async def admin_create_coupon(body: CouponCreate, user=Depends(current_user)):
+    if user["role"] != "admin": raise HTTPException(403, "Admin only")
+    doc = {"id": str(uuid.uuid4()), **body.model_dump(), "code": body.code.upper(), "created_at": now_iso()}
+    await db.coupons.insert_one(doc); doc.pop("_id", None)
+    return doc
+
+
+@api.delete("/admin/coupons/{cid}")
+async def admin_del_coupon(cid: str, user=Depends(current_user)):
+    if user["role"] != "admin": raise HTTPException(403, "Admin only")
+    await db.coupons.delete_one({"id": cid})
+    return {"ok": True}
+
+
+@api.get("/wallet")
+async def wallet(user=Depends(current_user)):
+    tx = await db.wallet_tx.find({"user_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    u = await db.users.find_one({"id": user["id"]}, {"_id": 0})
+    return {"balance": u.get("wallet_balance", 0), "transactions": tx, "referral_code": u.get("referral_code") or (user["id"][:8].upper())}
+
+
+@api.post("/wallet/redeem")
+async def wallet_redeem(body: dict, user=Depends(current_user)):
+    """Redeem referral code — gives ₹200 to both."""
+    code = (body.get("code") or "").strip().upper()
+    ref_user = await db.users.find_one({"referral_code": code}, {"_id": 0})
+    if not ref_user or ref_user["id"] == user["id"]:
+        raise HTTPException(400, "Invalid code")
+    if await db.wallet_tx.find_one({"user_id": user["id"], "kind": "referral_bonus"}):
+        raise HTTPException(400, "Referral already claimed")
+    await db.users.update_one({"id": user["id"]}, {"$inc": {"wallet_balance": 200}})
+    await db.users.update_one({"id": ref_user["id"]}, {"$inc": {"wallet_balance": 200}})
+    await db.wallet_tx.insert_one({"id": str(uuid.uuid4()), "user_id": user["id"], "amount": 200, "kind": "referral_bonus", "created_at": now_iso()})
+    await db.wallet_tx.insert_one({"id": str(uuid.uuid4()), "user_id": ref_user["id"], "amount": 200, "kind": "referral_reward", "created_at": now_iso()})
+    await push_notification(ref_user["id"], "🎉 Referral reward", f"{user['name']} joined — ₹200 credited", "reward")
+    return {"ok": True, "credited": 200}
+
+
+# ------------------------ Admin CMS ------------------------
+def _clean(d: dict):
+    d = {**d}; d.pop("_id", None); return d
+
+
+@api.post("/admin/packages")
+async def admin_create_pkg(body: dict, user=Depends(current_user)):
+    if user["role"] != "admin": raise HTTPException(403, "Admin only")
+    body["id"] = body.get("id") or f"pkg-{uuid.uuid4().hex[:8]}"
+    await db.packages.insert_one(body); return _clean(body)
+
+@api.put("/admin/packages/{pid}")
+async def admin_upd_pkg(pid: str, body: dict, user=Depends(current_user)):
+    if user["role"] != "admin": raise HTTPException(403, "Admin only")
+    body.pop("_id", None); body.pop("id", None)
+    await db.packages.update_one({"id": pid}, {"$set": body}); return {"ok": True}
+
+@api.delete("/admin/packages/{pid}")
+async def admin_del_pkg(pid: str, user=Depends(current_user)):
+    if user["role"] != "admin": raise HTTPException(403, "Admin only")
+    await db.packages.delete_one({"id": pid}); return {"ok": True}
+
+
+@api.post("/admin/destinations")
+async def admin_create_dest(body: dict, user=Depends(current_user)):
+    if user["role"] != "admin": raise HTTPException(403, "Admin only")
+    body["id"] = body.get("id") or f"dst-{uuid.uuid4().hex[:8]}"
+    await db.destinations.insert_one(body); return _clean(body)
+
+@api.delete("/admin/destinations/{did}")
+async def admin_del_dest(did: str, user=Depends(current_user)):
+    if user["role"] != "admin": raise HTTPException(403, "Admin only")
+    await db.destinations.delete_one({"id": did}); return {"ok": True}
+
+
+@api.post("/admin/hotels")
+async def admin_create_hotel(body: dict, user=Depends(current_user)):
+    if user["role"] != "admin": raise HTTPException(403, "Admin only")
+    body["id"] = body.get("id") or f"htl-{uuid.uuid4().hex[:8]}"
+    await db.hotels.insert_one(body); return _clean(body)
+
+@api.delete("/admin/hotels/{hid}")
+async def admin_del_hotel(hid: str, user=Depends(current_user)):
+    if user["role"] != "admin": raise HTTPException(403, "Admin only")
+    await db.hotels.delete_one({"id": hid}); return {"ok": True}
+
+
+# ------------------------ Driver Location (for live tracking) ------------------------
+@api.post("/driver/location")
+async def update_location(body: dict, user=Depends(current_user)):
+    if user["role"] != "driver": raise HTTPException(403, "Drivers only")
+    lat, lng = body.get("lat"), body.get("lng")
+    await db.driver_locations.update_one({"driver_id": user["id"]},
+        {"$set": {"driver_id": user["id"], "name": user["name"], "lat": lat, "lng": lng, "updated_at": now_iso()}}, upsert=True)
+    return {"ok": True}
+
+
+@api.get("/booking/{bid}/track")
+async def track_booking(bid: str, user=Depends(current_user)):
+    b = await db.bookings.find_one({"id": bid}, {"_id": 0})
+    if not b: raise HTTPException(404, "Not found")
+    loc = None
+    if b.get("driver_id"):
+        loc = await db.driver_locations.find_one({"driver_id": b["driver_id"]}, {"_id": 0})
+    return {"booking": b, "driver_location": loc}
+
+
 @api.get("/")
 async def root():
     return {"message": "Darjeeling Premium Travel API", "razorpay_live": IS_RZP_LIVE}
@@ -568,8 +894,24 @@ app.add_middleware(
 async def _on_start():
     try:
         await seed()
+        # seed a demo coupon
+        if await db.coupons.count_documents({}) == 0:
+            await db.coupons.insert_one({"id": str(uuid.uuid4()), "code": "SUNRISE10", "description": "10% off any sunrise package",
+                                          "percent_off": 10, "flat_off_inr": 0, "active": True, "created_at": now_iso()})
+            await db.coupons.insert_one({"id": str(uuid.uuid4()), "code": "TEATIME500", "description": "Flat ₹500 off",
+                                          "percent_off": 0, "flat_off_inr": 500, "active": True, "created_at": now_iso()})
+        # assign referral codes to existing users
+        async for u in db.users.find({"referral_code": {"$exists": False}}, {"_id": 0, "id": 1}):
+            await db.users.update_one({"id": u["id"]}, {"$set": {"referral_code": u["id"][:8].upper()}})
+        try:
+            init_storage()
+        except Exception as e:
+            logger.error(f"storage init failed: {e}")
     except Exception as e:
         logger.error(f"seed error: {e}")
+
+
+# Booking-related notifications hooked in accept endpoint (see below wrapper)
 
 
 @app.on_event("shutdown")

@@ -4,6 +4,7 @@ import { Menu, X, Globe, ChevronDown, MapPin } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { LANGS } from "@/i18n";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { NotificationBell } from "@/components/site/NotificationBell";
 
 export const Navbar = () => {
   const { t, lang, setLang, user, logout } = useApp();
@@ -64,6 +65,7 @@ export const Navbar = () => {
 
           {user ? (
             <div className="flex items-center gap-2">
+              <NotificationBell/>
               <button data-testid="dashboard-btn" onClick={() => nav(dashboardPath)} className="btn-outline text-sm px-4 py-2">{t.nav.dashboard}</button>
               <button data-testid="logout-btn" onClick={() => { logout(); nav("/"); }} className="text-sm text-[color:var(--muted)] hover:text-[color:var(--ink)] px-2">{t.nav.logout}</button>
             </div>

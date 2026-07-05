@@ -104,4 +104,32 @@ export const LANGS = [
   { code: "en", label: "English" },
   { code: "bn", label: "বাংলা" },
   { code: "hi", label: "हिन्दी" },
+  { code: "ne", label: "नेपाली" },
 ];
+
+translations.ne = {
+  brand: "दार्जिलिङ",
+  tagline: "हिमालयकी रानी",
+  nav: { home: "गृह", packages: "प्याकेजहरू", destinations: "गन्तव्य", vehicles: "गाडीहरू", ai: "AI योजनाकार", dashboard: "ड्यासबोर्ड", login: "साइन इन", logout: "साइन आउट", register: "जोडिनुहोस्" },
+  hero: {
+    eyebrow: "१८८१ देखि · युनेस्को सम्पदा",
+    title: "जहाँ बादल",
+    title2: "पहाडलाई छुन्छन्",
+    subtitle: "दार्जिलिङका लागि क्यूरेटेड यात्रा प्लेटफर्म — प्रमाणित चालक, बुटिक बासस्थान, र टाइगर हिलदेखि सान्दाकफुसम्मका अनुभवहरू।",
+    searchTitle: "आफ्नो यात्रा योजना बनाउनुहोस्",
+    pickup: "पिकअप", drop: "गन्तव्य", date: "मिति", passengers: "अतिथि", vehicle: "गाडी",
+    cta: "उपलब्धता खोज्नुहोस्",
+    liveWeather: "अहिले दार्जिलिङ",
+  },
+  common: { book: "अहिले बुक गर्नुहोस्", learn: "अन्वेषण", from: "बाट", perDay: "/ दिन", night: "/ रात", reviews: "समीक्षा", verified: "प्रमाणित", instant: "तत्काल बुकिङ", rating: "मूल्याङ्कन" },
+  sections: {
+    packagesTitle: "प्रमुख यात्राहरू", packagesSub: "स्थानीयहरूद्वारा तयार यात्रा।",
+    destTitle: "कथात्मक गन्तव्यहरू", destSub: "हरेक ठाउँ दार्जिलिङको एक अध्याय।",
+    fleetTitle: "हाम्रो बेडा", fleetSub: "पहाडमा परीक्षित गाडी, प्रमाणित चालक।",
+    driversTitle: "आफ्ना चालकहरू भेट्नुहोस्", driversSub: "हरेक चालक ब्याकग्राउन्ड-प्रमाणित।",
+    testimonials: "यात्रीहरू भन्छन्", faq: "बारम्बार सोधिने प्रश्न",
+  },
+  booking: { title: "बुकिङ पूरा गर्नुहोस्", type: "बुकिङ प्रकार", airport: "एयरपोर्ट पिकअप", sightseeing: "दर्शनीय", hourly: "प्रति घण्टा", oneway: "एकतर्फा", roundtrip: "राउन्ड ट्रिप", multiday: "बहु-दिन", package: "टुर प्याकेज", notes: "विशेष अनुरोध", total: "कुल", pay: "सुरक्षित भुक्तानी", pending: "पेन्डिङ", confirmed: "पुष्टि", cancel: "रद्द" },
+  dash: { tourist: "मेरा यात्राहरू", driver: "चालक कन्सोल", admin: "प्रशासन", upcoming: "आगामी", past: "बितेका", earnings: "आम्दानी", today: "आज", available: "उपलब्ध", offline: "अफलाइन", accept: "स्वीकार", decline: "अस्वीकार", complete: "पूर्ण", revenue: "राजस्व", users: "प्रयोगकर्ता", bookings: "बुकिङ" },
+  ai: { title: "AI यात्रा योजनाकार", sub: "आफ्नो रुचि भन्नुहोस्। हामी योजना बनाउँछौं।", days: "दिन", travelers: "यात्री", interests: "रुचि", budget: "बजेट", generate: "मेरो यात्रा बनाउनुहोस्" },
+};

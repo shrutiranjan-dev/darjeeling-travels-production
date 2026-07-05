@@ -1,0 +1,31 @@
+{
+  "summary": "V2 backend + frontend smoke tests all pass. Coupons, wallet+referral, SOS, emergency contact, admin CMS CRUD (packages/destinations/hotels/coupons), driver location, booking track, file upload+GET, and WebSocket chat all working. Frontend: /wallet renders referral code + seeded coupons, /me shows Track/Chat buttons with data-testid live-map, /admin/cms shows all 4 tabs with existing data, Nepali locale renders (नेपाली) across nav (गृह, प्याकेजहरू). Notification bell + SOS button visible via UI screenshot.",
+  "tested_scope": ["backend", "frontend", "auth", "integration"],
+  "passed": [
+    "GET /api/coupons returns seeded SUNRISE10 + TEATIME500",
+    "POST /api/coupons/validate SUNRISE10 @5000 => discount 500, final 4500",
+    "POST /api/wallet/redeem with {code:'12FB0D51'} credits ₹200 to both users (verified via /api/wallet)",
+    "POST /api/sos returns helpline {police:100, hospital:102, tourist:1363}; GET /api/admin/sos lists it",
+    "POST /api/profile/emergency-contact + GET /api/auth/me returns contact",
+    "Admin CMS POST/DELETE for packages, destinations, hotels, coupons all return ok",
+    "POST /api/driver/location + GET /api/booking/{id}/track returns booking with driver_location",
+    "POST /api/upload returns path+url; GET /api/files/... returns image bytes (200, 68 bytes)",
+    "WebSocket /api/ws/chat/{bid}?token=... bidirectional between tourist+driver, GET /api/chat/{bid} returns persisted history",
+    "Frontend /login form works via data-testid auth-email/auth-password",
+    "Frontend /wallet shows referral code 12FB0D51 and coupons SUNRISE10/TEATIME500",
+    "Frontend /me (tourist dashboard) shows Track and Chat buttons; Track opens Leaflet map with data-testid live-map",
+    "Frontend /admin/cms shows Packages/Destinations/Hotels/Coupons tabs with existing items list",
+    "Nepali (ne) locale switcher works — navbar renders Devanagari labels",
+    "Notification bell (data-testid=notif-bell) with unread badge visible in navbar after login"
+  ],
+  "failed": [
+    {"area": "wallet_redeem_docs", "issue": "Endpoint expects body field 'code' but review request said 'referral_code'. Endpoint itself works with 'code'.", "evidence": "POST /api/wallet/redeem {referral_code:'X'} => 400 Invalid code; {code:'X'} => 200 ok credited 200", "priority": "LOW"}
+  ],
+  "action_items": [
+    "None blocking. Optional: accept both 'code' and 'referral_code' body keys in /api/wallet/redeem for API friendliness."
+  ],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "retest_needed": false,
+  "full_testing_deferred": true,
+  "notes": "Review request mentioned routes /auth, /tourist which don't exist — actual routes are /login, /register, /me. All expected features are present and functional under the actual routes. Data-testids for bell/SOS are 'notif-bell' and 'sos-btn' respectively (visible in CMS screenshot)."
+}
