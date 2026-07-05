@@ -10,14 +10,20 @@ export default function Booking() {
   const nav = useNavigate();
   const packageId = params.get("package");
   const vehicleId = params.get("vehicle");
+  const qType = params.get("type");
+  const qPickup = params.get("pickup");
+  const qDrop = params.get("drop");
+  const qDate = params.get("date");
+  const qPax = params.get("pax");
+  const qVeh = params.get("veh");
 
   const [pkg, setPkg] = useState(null);
   const [veh, setVeh] = useState(null);
-  const [type, setType] = useState(packageId ? "package" : "sightseeing");
-  const [pickup, setPickup] = useState("NJP Railway Station");
-  const [drop, setDrop] = useState("Mall Road, Darjeeling");
-  const [date, setDate] = useState("");
-  const [pax, setPax] = useState(2);
+  const [type, setType] = useState(qType || (packageId ? "package" : "sightseeing"));
+  const [pickup, setPickup] = useState(qPickup || "NJP Railway Station");
+  const [drop, setDrop] = useState(qDrop || "Mall Road, Darjeeling");
+  const [date, setDate] = useState(qDate || "");
+  const [pax, setPax] = useState(qPax ? +qPax : 2);
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
 

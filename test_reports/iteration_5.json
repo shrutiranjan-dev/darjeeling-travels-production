@@ -1,0 +1,19 @@
+{
+  "summary": "Hero search bar fix validated end-to-end: validation toasts, date min attr, query-param navigation to /booking, Booking.jsx prefill from query params, and existing package-driven booking flow all pass.",
+  "tested_scope": ["frontend", "integration"],
+  "passed": [
+    "hero-search-card visible on home",
+    "search-date min attr equals today (2026-07-05)",
+    "Clicking hero-search-btn with empty date shows toast 'Please select a travel date' and does NOT navigate",
+    "Clearing pickup + clicking shows toast 'Please enter a pickup location'",
+    "Happy path navigates to /booking?type=sightseeing&pickup=NJP+Railway+Station&drop=Glenary%27s+Cafe&date=<tomorrow>&pax=3&veh=Luxury+SUV",
+    "Booking.jsx prefills bk-pickup=NJP Railway Station, bk-drop=Glenary's Cafe, bk-date=tomorrow, bk-pax=3",
+    "Type chip 'sightseeing' auto-selected on /booking when type=sightseeing param present",
+    "Existing /booking?package=pkg-tiger-hill flow still renders Tiger Hill package card and auto-selects 'package' type chip"
+  ],
+  "failed": [],
+  "action_items": [],
+  "success_rate": {"backend": "n/a (not tested per request)", "frontend": "100%"},
+  "retest_needed": false,
+  "full_testing_deferred": true
+}

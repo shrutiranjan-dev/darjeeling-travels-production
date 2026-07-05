@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useApp } from "@/context/AppContext";
 import { motion } from "framer-motion";
+import { toast } from "sonner";
 import { Search, Users, Car, CalendarDays, ArrowUpRight, Star, ShieldCheck, MapPin, Thermometer, Sunrise, Snowflake, Sun, Cloud } from "lucide-react";
 
 const HERO_BG = "https://images.pexels.com/photos/103875/pexels-photo-103875.jpeg?auto=compress&cs=tinysrgb&h=1200&w=1920";
@@ -23,12 +24,22 @@ const Section = ({ children, className = "" }) => {
 
 const HeroSearchCard = () => {
   const { t } = useApp();
+  const nav = useNavigate();
+  const today = new Date().toISOString().slice(0, 10);
   const [type, setType] = useState("sightseeing");
   const [pickup, setPickup] = useState("NJP Railway Station");
   const [drop, setDrop] = useState("Mall Road, Darjeeling");
   const [date, setDate] = useState("");
   const [pax, setPax] = useState(2);
   const [veh, setVeh] = useState("SUV");
+
+  const search = () => {
+    if (!pickup.trim()) { toast.error("Please enter a pickup location"); return; }
+    if (!date) { toast.error("Please select a travel date"); return; }
+    if (date < today) { toast.error("Date cannot be in the past"); return; }
+    const qs = new URLSearchParams({ type, pickup, drop, date, pax: String(pax), veh });
+    nav(`/booking?${qs.toString()}`);
+  };
   return (
     <div data-testid="hero-search-card" className="glass grain relative rounded-3xl p-6 md:p-8">
       <div className="flex items-center gap-2 flex-wrap mb-5">
@@ -62,7 +73,7 @@ const HeroSearchCard = () => {
           <span className="text-[10px] tracking-[0.22em] uppercase text-[color:var(--muted)]">{t.hero.date}</span>
           <div className="flex items-center gap-2 bg-white rounded-xl px-3 py-3 border border-gray-100">
             <CalendarDays size={16} className="text-[color:var(--tea)]"/>
-            <input data-testid="search-date" type="date" value={date} onChange={e=>setDate(e.target.value)} className="flex-1 text-sm outline-none bg-transparent"/>
+            <input data-testid="search-date" type="date" min={today} value={date} onChange={e=>setDate(e.target.value)} className="flex-1 text-sm outline-none bg-transparent"/>
           </div>
         </label>
         <label className="md:col-span-1 flex flex-col gap-1">
@@ -87,7 +98,7 @@ const HeroSearchCard = () => {
           <span className="flex items-center gap-1"><ShieldCheck size={14} className="text-[color:var(--tea)]"/> Verified drivers</span>
           <span className="flex items-center gap-1"><Star size={14} className="text-[color:var(--sunrise)]"/> 4.9 avg rating</span>
         </div>
-        <Link data-testid="hero-search-btn" to={`/packages`} className="btn-primary">
+        <Link data-testid="hero-search-btn" to="#" onClick={(e)=>{e.preventDefault(); search();}} className="btn-primary">
           <Search size={16}/> {t.hero.cta}
         </Link>
       </div>
