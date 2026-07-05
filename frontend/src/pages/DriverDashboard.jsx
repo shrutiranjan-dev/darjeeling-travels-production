@@ -46,6 +46,9 @@ export default function DriverDashboard() {
           <Switch data-testid="driver-availability" checked={online} onCheckedChange={setOnline}/>
         </div>
       </div>
+      <div className="mt-4">
+        <a href="/driver/kyc" data-testid="kyc-link" className="btn-outline text-sm">KYC & Payouts</a>
+      </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
         {[

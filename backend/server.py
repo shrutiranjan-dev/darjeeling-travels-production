@@ -674,10 +674,23 @@ async def ws_chat(ws: WebSocket, booking_id: str, token: str):
     try:
         while True:
             msg = await ws.receive_json()
+            kind = msg.get("kind", "message")
+            if kind == "typing":
+                await hub.broadcast(booking_id, {"kind": "typing", "sender_id": u["id"], "sender_name": u["name"]})
+                continue
+            if kind == "read":
+                await db.messages.update_many(
+                    {"booking_id": booking_id, "sender_id": {"$ne": u["id"]}},
+                    {"$addToSet": {"read_by": u["id"]}}
+                )
+                await hub.broadcast(booking_id, {"kind": "read", "reader_id": u["id"]})
+                continue
             payload = {
+                "kind": "message",
                 "id": str(uuid.uuid4()), "booking_id": booking_id,
                 "sender_id": u["id"], "sender_name": u["name"], "role": u["role"],
                 "text": msg.get("text", "")[:1000], "created_at": now_iso(),
+                "read_by": [],
             }
             await db.messages.insert_one(payload.copy())
             payload.pop("_id", None)
@@ -872,6 +885,132 @@ async def track_booking(bid: str, user=Depends(current_user)):
     if b.get("driver_id"):
         loc = await db.driver_locations.find_one({"driver_id": b["driver_id"]}, {"_id": 0})
     return {"booking": b, "driver_location": loc}
+
+
+# ------------------------ Driver KYC + Payouts ------------------------
+class KYCDoc(BaseModel):
+    doc_type: str  # license, aadhaar, vehicle_rc, insurance, pan
+    file_url: str
+    file_path: str
+
+
+class BankDetails(BaseModel):
+    account_holder: str
+    account_number: str
+    ifsc: str
+    bank_name: str
+    upi_id: Optional[str] = ""
+
+
+class PayoutRequest(BaseModel):
+    amount: int
+    note: Optional[str] = ""
+
+
+@api.post("/driver/kyc")
+async def driver_kyc(body: KYCDoc, user=Depends(current_user)):
+    if user["role"] != "driver": raise HTTPException(403, "Drivers only")
+    doc = {"id": str(uuid.uuid4()), "driver_id": user["id"], "driver_name": user["name"],
+           **body.model_dump(), "status": "pending", "created_at": now_iso()}
+    await db.driver_documents.insert_one(doc); doc.pop("_id", None)
+    return doc
+
+
+@api.get("/driver/kyc/mine")
+async def kyc_mine(user=Depends(current_user)):
+    if user["role"] != "driver": raise HTTPException(403, "Drivers only")
+    return await db.driver_documents.find({"driver_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(100)
+
+
+@api.get("/admin/kyc")
+async def admin_kyc(user=Depends(current_user)):
+    if user["role"] != "admin": raise HTTPException(403, "Admin only")
+    return await db.driver_documents.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
+
+
+@api.post("/admin/kyc/{did}/approve")
+async def approve_kyc(did: str, user=Depends(current_user)):
+    if user["role"] != "admin": raise HTTPException(403, "Admin only")
+    d = await db.driver_documents.find_one({"id": did})
+    if not d: raise HTTPException(404, "Not found")
+    await db.driver_documents.update_one({"id": did}, {"$set": {"status": "approved"}})
+    await push_notification(d["driver_id"], "KYC approved", f"{d['doc_type']} approved by admin", "kyc")
+    # If all core docs approved, mark driver verified
+    approved = await db.driver_documents.count_documents({"driver_id": d["driver_id"], "status": "approved"})
+    if approved >= 3:
+        await db.users.update_one({"id": d["driver_id"]}, {"$set": {"verified": True}})
+    return {"ok": True}
+
+
+@api.post("/admin/kyc/{did}/reject")
+async def reject_kyc(did: str, user=Depends(current_user)):
+    if user["role"] != "admin": raise HTTPException(403, "Admin only")
+    d = await db.driver_documents.find_one({"id": did})
+    if not d: raise HTTPException(404, "Not found")
+    await db.driver_documents.update_one({"id": did}, {"$set": {"status": "rejected"}})
+    await push_notification(d["driver_id"], "KYC rejected", f"{d['doc_type']} needs re-upload", "kyc")
+    return {"ok": True}
+
+
+@api.post("/driver/bank")
+async def save_bank(body: BankDetails, user=Depends(current_user)):
+    if user["role"] != "driver": raise HTTPException(403, "Drivers only")
+    await db.users.update_one({"id": user["id"]}, {"$set": {"bank_details": body.model_dump()}})
+    return {"ok": True}
+
+
+@api.get("/driver/earnings")
+async def driver_earnings(user=Depends(current_user)):
+    if user["role"] != "driver": raise HTTPException(403, "Drivers only")
+    completed = await db.bookings.find({"driver_id": user["id"], "status": "completed"}, {"_id": 0}).to_list(1000)
+    gross = sum(b.get("price", 0) for b in completed)
+    paid_out = 0
+    async for p in db.payouts.find({"driver_id": user["id"], "status": "paid"}, {"_id": 0}):
+        paid_out += p.get("amount", 0)
+    pending = await db.payouts.find({"driver_id": user["id"], "status": "pending"}, {"_id": 0}).to_list(100)
+    u = await db.users.find_one({"id": user["id"]}, {"_id": 0})
+    return {"gross": gross, "paid_out": paid_out, "available": gross - paid_out - sum(p.get("amount",0) for p in pending),
+            "pending_requests": pending, "bank_details": u.get("bank_details"), "trips": len(completed)}
+
+
+@api.post("/driver/payout")
+async def request_payout(body: PayoutRequest, user=Depends(current_user)):
+    if user["role"] != "driver": raise HTTPException(403, "Drivers only")
+    u = await db.users.find_one({"id": user["id"]}, {"_id": 0})
+    if not u.get("bank_details"): raise HTTPException(400, "Add bank details first")
+    doc = {"id": str(uuid.uuid4()), "driver_id": user["id"], "driver_name": user["name"],
+           "amount": body.amount, "note": body.note, "status": "pending", "created_at": now_iso()}
+    await db.payouts.insert_one(doc); doc.pop("_id", None)
+    admins = await db.users.find({"role": "admin"}, {"_id": 0, "id": 1}).to_list(50)
+    for a in admins:
+        await push_notification(a["id"], "Payout request", f"{user['name']} requested ₹{body.amount}", "payout", "/admin")
+    return doc
+
+
+@api.get("/admin/payouts")
+async def admin_payouts(user=Depends(current_user)):
+    if user["role"] != "admin": raise HTTPException(403, "Admin only")
+    return await db.payouts.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
+
+
+@api.post("/admin/payouts/{pid}/mark-paid")
+async def mark_paid(pid: str, user=Depends(current_user)):
+    if user["role"] != "admin": raise HTTPException(403, "Admin only")
+    p = await db.payouts.find_one({"id": pid})
+    if not p: raise HTTPException(404, "Not found")
+    await db.payouts.update_one({"id": pid}, {"$set": {"status": "paid", "paid_at": now_iso()}})
+    await push_notification(p["driver_id"], "Payout paid ✓", f"₹{p['amount']} sent to your bank", "payout")
+    return {"ok": True}
+
+
+# ------------------------ Chat: mark messages read ------------------------
+@api.post("/chat/{booking_id}/read")
+async def mark_chat_read(booking_id: str, user=Depends(current_user)):
+    await db.messages.update_many(
+        {"booking_id": booking_id, "sender_id": {"$ne": user["id"]}},
+        {"$addToSet": {"read_by": user["id"]}}
+    )
+    return {"ok": True}
 
 
 @api.get("/")

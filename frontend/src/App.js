@@ -16,6 +16,7 @@ import DriverDashboard from "@/pages/DriverDashboard";
 import AdminDashboard from "@/pages/AdminDashboard";
 import AIPlanner from "@/pages/AIPlanner";
 
+import DriverKYC from "@/pages/DriverKYC";
 import Wallet from "@/pages/Wallet";
 import AdminCMS from "@/pages/AdminCMS";
 import { SOSButton } from "@/components/site/SOSButton";
@@ -44,6 +45,7 @@ function App() {
             <Route path="/register" element={<Auth mode="register"/>}/>
             <Route path="/me" element={<TouristDashboard/>}/>
             <Route path="/driver" element={<DriverDashboard/>}/>
+            <Route path="/driver/kyc" element={<DriverKYC/>}/>
             <Route path="/admin" element={<AdminDashboard/>}/>
             <Route path="/admin/cms" element={<AdminCMS/>}/>
             <Route path="/wallet" element={<Wallet/>}/>

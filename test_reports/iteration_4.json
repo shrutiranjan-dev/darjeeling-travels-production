@@ -1,0 +1,28 @@
+{
+  "summary": "v3 Driver KYC + Payouts + WebSocket chat (typing/read receipts) all pass. Backend endpoints and DriverKYC UI verified end-to-end. Chat WS validated at protocol level with two authenticated peers on a shared booking.",
+  "tested_scope": ["backend", "frontend", "integration", "auth"],
+  "passed": [
+    "POST /api/upload -> /api/driver/kyc creates pending KYC (license/aadhaar/vehicle_rc/insurance/pan)",
+    "GET /api/driver/kyc/mine returns own KYC docs with status=pending",
+    "GET /api/admin/kyc (admin) lists all KYCs",
+    "POST /api/admin/kyc/{id}/approve marks approved; after 3 approvals driver /auth/me shows verified=true",
+    "POST /api/admin/kyc/{id}/reject marks rejected; driver notification 'KYC rejected' created",
+    "POST /api/driver/bank persists bank details (field: account_holder, account_number, ifsc, bank_name)",
+    "GET /api/driver/earnings returns gross=4500, paid_out=500 (after mark-paid), available, bank_details, trips",
+    "POST /api/driver/payout {amount:500} returns pending payout doc",
+    "GET /api/admin/payouts lists it; POST /api/admin/payouts/{id}/mark-paid returns ok; driver notification 'Payout paid ✓' created",
+    "WS /api/ws/chat/{bid}?token= with tourist+driver peers: {kind:'typing'} broadcasts typing to peer",
+    "WS normal text message arrives with kind:'message' and read_by:[]",
+    "WS {kind:'read'} broadcasts kind:'read' event to peers (peer + self both receive)",
+    "POST /api/chat/{bid}/read returns {ok:true}",
+    "Driver dashboard shows data-testid=kyc-link -> /driver/kyc route works",
+    "/driver/kyc renders 5 doc rows (kyc-row-license/aadhaar/vehicle_rc/insurance/pan) each with an Upload/Replace button",
+    "Bank form (bank-account_holder/account_number/ifsc/bank_name/bank-save) + payout-amount + payout-request all present and functional; payout toast 'Payout requested' shown; Available card reflects 3,500 after paid_out=500"
+  ],
+  "failed": [],
+  "action_items": [],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "retest_needed": false,
+  "full_testing_deferred": true,
+  "notes": "ChatDrawer typing/read icons in-browser not asserted visually (would require two concurrent authenticated sessions); underlying WS protocol behavior is verified. Bank endpoint requires field 'account_holder' (not 'account_name') per Pydantic schema — frontend DriverKYC.jsx correctly uses account_holder testid, so integration is consistent."
+}
