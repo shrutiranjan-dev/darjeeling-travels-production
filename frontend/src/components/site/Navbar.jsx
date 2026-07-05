@@ -24,6 +24,7 @@ export const Navbar = () => {
     { to: "/destinations", label: t.nav.destinations },
     { to: "/vehicles", label: t.nav.vehicles },
     { to: "/ai-planner", label: t.nav.ai },
+    { to: "/blog", label: "Blog" },
   ];
 
   const dashboardPath = user ? (user.role === "driver" ? "/driver" : user.role === "admin" ? "/admin" : "/me") : "/login";

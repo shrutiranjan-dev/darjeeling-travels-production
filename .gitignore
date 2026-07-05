@@ -76,6 +76,16 @@ agenthub/agents/youtube/db
 # Build caches
 .cache/
 
+# Server logs and uploads
+backend/*.log
+frontend/*.log
+backend/uploads/
+backend/ngrok_*
+frontend/ngrok_*
+backend/seed_blog.py
+backend/fix_urls.py
+backend/check_blog.py
+
 memory/test_credentials.md
 
 # Mobile development

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useApp } from "@/context/AppContext";
 import { toast } from "sonner";
+import { getApiErrorMessage } from "@/lib/apiError";
 
 export default function AuthPage({ mode = "login" }) {
   const { login, register } = useApp();
@@ -25,7 +26,7 @@ export default function AuthPage({ mode = "login" }) {
         nav(role === "driver" ? "/driver" : "/me");
       }
     } catch (e) {
-      toast.error(e.response?.data?.detail || "Failed");
+      toast.error(getApiErrorMessage(e, "Failed"));
     } finally { setBusy(false); }
   };
 

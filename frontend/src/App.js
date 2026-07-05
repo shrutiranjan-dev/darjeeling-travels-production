@@ -21,6 +21,9 @@ import Wallet from "@/pages/Wallet";
 import AdminCMS from "@/pages/AdminCMS";
 import AdminReview from "@/pages/AdminReview";
 import TripShare from "@/pages/TripShare";
+import Blog from "@/pages/Blog";
+import BlogDetail from "@/pages/BlogDetail";
+import BlogCreate from "@/pages/BlogCreate";
 import { SOSButton } from "@/components/site/SOSButton";
 
 function App() {
@@ -53,6 +56,9 @@ function App() {
             <Route path="/admin/review" element={<AdminReview/>}/>
             <Route path="/trip/:id" element={<TripShare/>}/>
             <Route path="/wallet" element={<Wallet/>}/>
+            <Route path="/blog" element={<Blog/>}/>
+            <Route path="/blog/new" element={<BlogCreate/>}/>
+            <Route path="/blog/:id" element={<BlogDetail/>}/>
           </Routes>
           <SOSButton/>
           <Footer/>

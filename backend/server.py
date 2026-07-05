@@ -555,59 +555,42 @@ async def seed():
     return {"ok": True, "seeded": True}
 
 
-# ------------------------ Object Storage ------------------------
-STORAGE_URL = "https://integrations.emergentagent.com/objstore/api/v1/storage"
-APP_NAME = "darjeeling-premium"
-_storage_key = None
-
-def init_storage():
-    global _storage_key
-    if _storage_key: return _storage_key
-    r = requests.post(f"{STORAGE_URL}/init", json={"emergent_key": EMERGENT_LLM_KEY}, timeout=30)
-    r.raise_for_status()
-    _storage_key = r.json()["storage_key"]
-    return _storage_key
-
-def put_object(path: str, data: bytes, ctype: str):
-    key = init_storage()
-    r = requests.put(f"{STORAGE_URL}/objects/{path}",
-                     headers={"X-Storage-Key": key, "Content-Type": ctype}, data=data, timeout=120)
-    r.raise_for_status()
-    return r.json()
-
-def get_object(path: str):
-    key = init_storage()
-    r = requests.get(f"{STORAGE_URL}/objects/{path}", headers={"X-Storage-Key": key}, timeout=60)
-    r.raise_for_status()
-    return r.content, r.headers.get("Content-Type", "application/octet-stream")
+# ------------------------ Local File Storage ------------------------
+UPLOAD_DIR = ROOT_DIR / "uploads"
+UPLOAD_DIR.mkdir(exist_ok=True)
 
 
 @api.post("/upload")
 async def upload(file: UploadFile = File(...), user=Depends(current_user)):
     ext = (file.filename or "").split(".")[-1].lower() or "bin"
-    path = f"{APP_NAME}/uploads/{user['id']}/{uuid.uuid4()}.{ext}"
+    fname = f"{uuid.uuid4()}.{ext}"
+    subdir = UPLOAD_DIR / user["id"]
+    subdir.mkdir(exist_ok=True)
+    fpath = subdir / fname
     data = await file.read()
-    if len(data) > 8 * 1024 * 1024:
-        raise HTTPException(413, "File too large (max 8 MB)")
-    result = put_object(path, data, file.content_type or "application/octet-stream")
+    if len(data) > 16 * 1024 * 1024:
+        raise HTTPException(413, "File too large (max 16 MB)")
+    fpath.write_bytes(data)
     doc = {
-        "id": str(uuid.uuid4()), "storage_path": result["path"],
-        "original_filename": file.filename, "content_type": file.content_type,
-        "size": result.get("size", len(data)), "is_deleted": False,
-        "uploader_id": user["id"], "created_at": now_iso(),
+        "id": str(uuid.uuid4()), "filename": fname, "original_filename": file.filename,
+        "content_type": file.content_type, "size": len(data), "uploader_id": user["id"],
+        "created_at": now_iso(), "is_deleted": False,
     }
     await db.files.insert_one(doc)
-    doc.pop("_id", None)
-    return {"id": doc["id"], "path": result["path"], "url": f"/api/files/{result['path']}"}
+    return {"id": doc["id"], "path": fname, "url": f"http://localhost:8000/api/files/{user['id']}/{fname}"}
 
 
-@api.get("/files/{path:path}")
-async def download(path: str):
-    rec = await db.files.find_one({"storage_path": path, "is_deleted": False})
-    if not rec:
+@api.get("/files/{uid}/{fname}")
+async def download(uid: str, fname: str):
+    fpath = UPLOAD_DIR / uid / fname
+    if not fpath.exists():
         raise HTTPException(404, "File not found")
-    data, ctype = get_object(path)
-    return Response(content=data, media_type=rec.get("content_type") or ctype)
+    data = fpath.read_bytes()
+    ctype = "application/octet-stream"
+    doc = await db.files.find_one({"filename": fname, "is_deleted": False})
+    if doc and doc.get("content_type"):
+        ctype = doc["content_type"]
+    return Response(content=data, media_type=ctype)
 
 
 # ------------------------ Notifications ------------------------
@@ -1013,6 +996,123 @@ async def mark_chat_read(booking_id: str, user=Depends(current_user)):
     return {"ok": True}
 
 
+# ------------------------ Blog ------------------------
+class BlogPostCreate(BaseModel):
+    title: str
+    content: str
+    location: str = ""
+    image_urls: List[str] = []
+    video_urls: List[str] = []
+
+class BlogCommentCreate(BaseModel):
+    text: str
+
+@api.get("/blogs")
+async def list_blogs(page: int = 1, per_page: int = 12):
+    skip = (page - 1) * per_page
+    total = await db.blogs.count_documents({"status": "published"})
+    docs = await db.blogs.find({"status": "published"}, {"_id": 0}).sort("created_at", -1).skip(skip).limit(per_page).to_list(per_page)
+    return {"items": docs, "total": total, "page": page, "per_page": per_page}
+
+@api.get("/blogs/mine")
+async def my_blogs(user=Depends(current_user)):
+    return await db.blogs.find({"author_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(50)
+
+@api.get("/blogs/{bid}")
+async def get_blog(bid: str):
+    b = await db.blogs.find_one({"id": bid, "status": "published"}, {"_id": 0})
+    if not b:
+        b = await db.blogs.find_one({"id": bid}, {"_id": 0})
+        if not b:
+            raise HTTPException(404, "Not found")
+    return b
+
+@api.post("/blogs")
+async def create_blog(body: BlogPostCreate, user=Depends(current_user)):
+    bid = str(uuid.uuid4())
+    doc = {
+        "id": bid,
+        "author_id": user["id"],
+        "author_name": user["name"],
+        "author_avatar": user.get("avatar", ""),
+        "title": body.title,
+        "content": body.content,
+        "location": body.location,
+        "image_urls": body.image_urls,
+        "video_urls": body.video_urls,
+        "likes_count": 0,
+        "comments_count": 0,
+        "status": "published",
+        "created_at": now_iso(),
+        "updated_at": now_iso(),
+    }
+    await db.blogs.insert_one(doc)
+    doc.pop("_id", None)
+    return doc
+
+@api.put("/blogs/{bid}")
+async def update_blog(bid: str, body: BlogPostCreate, user=Depends(current_user)):
+    b = await db.blogs.find_one({"id": bid})
+    if not b: raise HTTPException(404, "Not found")
+    if b["author_id"] != user["id"] and user["role"] != "admin":
+        raise HTTPException(403, "Not your post")
+    update = body.model_dump()
+    update["updated_at"] = now_iso()
+    await db.blogs.update_one({"id": bid}, {"$set": update})
+    return {"ok": True}
+
+@api.delete("/blogs/{bid}")
+async def delete_blog(bid: str, user=Depends(current_user)):
+    b = await db.blogs.find_one({"id": bid})
+    if not b: raise HTTPException(404, "Not found")
+    if b["author_id"] != user["id"] and user["role"] != "admin":
+        raise HTTPException(403, "Not your post")
+    await db.blogs.delete_one({"id": bid})
+    return {"ok": True}
+
+@api.post("/blogs/{bid}/like")
+async def toggle_like(bid: str, user=Depends(current_user)):
+    key = f"liked_by_{user['id']}"
+    b = await db.blogs.find_one({"id": bid})
+    if not b: raise HTTPException(404, "Not found")
+    already = await db.blog_likes.find_one({"blog_id": bid, "user_id": user["id"]})
+    if already:
+        await db.blog_likes.delete_one({"blog_id": bid, "user_id": user["id"]})
+        await db.blogs.update_one({"id": bid}, {"$inc": {"likes_count": -1}})
+        return {"liked": False}
+    else:
+        await db.blog_likes.insert_one({"blog_id": bid, "user_id": user["id"], "created_at": now_iso()})
+        await db.blogs.update_one({"id": bid}, {"$inc": {"likes_count": 1}})
+        return {"liked": True}
+
+@api.get("/blogs/{bid}/liked")
+async def check_liked(bid: str, user=Depends(current_user)):
+    already = await db.blog_likes.find_one({"blog_id": bid, "user_id": user["id"]})
+    return {"liked": already is not None}
+
+@api.post("/blogs/{bid}/comments")
+async def add_comment(bid: str, body: BlogCommentCreate, user=Depends(current_user)):
+    b = await db.blogs.find_one({"id": bid})
+    if not b: raise HTTPException(404, "Not found")
+    cid = str(uuid.uuid4())
+    doc = {
+        "id": cid,
+        "blog_id": bid,
+        "author_id": user["id"],
+        "author_name": user["name"],
+        "author_avatar": user.get("avatar", ""),
+        "text": body.text,
+        "created_at": now_iso(),
+    }
+    await db.blog_comments.insert_one(doc)
+    await db.blogs.update_one({"id": bid}, {"$inc": {"comments_count": 1}})
+    doc.pop("_id", None)
+    return doc
+
+@api.get("/blogs/{bid}/comments")
+async def list_comments(bid: str):
+    return await db.blog_comments.find({"blog_id": bid}, {"_id": 0}).sort("created_at", -1).to_list(100)
+
 # ------------------------ Public Trip Sharing ------------------------
 @api.get("/trips/public/{bid}")
 async def public_trip(bid: str):
@@ -1064,10 +1164,6 @@ async def _on_start():
         # assign referral codes to existing users
         async for u in db.users.find({"referral_code": {"$exists": False}}, {"_id": 0, "id": 1}):
             await db.users.update_one({"id": u["id"]}, {"$set": {"referral_code": u["id"][:8].upper()}})
-        try:
-            init_storage()
-        except Exception as e:
-            logger.error(f"storage init failed: {e}")
     except Exception as e:
         logger.error(f"seed error: {e}")
 

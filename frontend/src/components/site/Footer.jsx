@@ -26,7 +26,7 @@ export const Footer = () => {
         <div className="md:col-span-2">
           <div className="eyebrow text-[color:var(--gold)]">Explore</div>
           <ul className="mt-4 space-y-2 text-sm">
-            <li>Packages</li><li>Destinations</li><li>Fleet</li><li>Hotels</li><li>AI Planner</li>
+            <li>Packages</li><li>Destinations</li><li>Fleet</li><li>Blog</li><li>AI Planner</li>
           </ul>
         </div>
         <div className="md:col-span-2">
