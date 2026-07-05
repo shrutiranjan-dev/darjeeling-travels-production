@@ -1,0 +1,165 @@
+{
+  "theme_and_archetype": {
+    "domain": "Travel & Tourism (Darjeeling focus)",
+    "theme": "light",
+    "archetype": "Archetype 1 (Organic & Earthy) blended with Archetype 5 (Luxury) execution",
+    "vibe": "Premium, Elegant, Trustworthy, Local, Mountain Heritage, Warm Hospitality"
+  },
+  "typography": {
+    "fonts": {
+      "headings": {
+        "family": "Cormorant Garamond, serif",
+        "weights": ["400", "500", "600", "700"],
+        "usage": "Hero titles, section headers, luxury package names, emotional storytelling"
+      },
+      "body": {
+        "family": "Outfit, sans-serif",
+        "weights": ["300", "400", "500", "600"],
+        "usage": "Paragraphs, UI elements, dashboard data, buttons, dense information"
+      },
+      "mono": {
+        "family": "JetBrains Mono, monospace",
+        "usage": "Booking references, driver IDs, financial figures, numeric data"
+      }
+    },
+    "hierarchy": {
+      "h1": "text-5xl sm:text-6xl lg:text-7xl tracking-tighter leading-none font-medium",
+      "h2": "text-4xl sm:text-5xl tracking-tight leading-tight",
+      "h3": "text-2xl sm:text-3xl tracking-tight",
+      "h4": "text-xl font-medium",
+      "body": "text-base leading-relaxed text-gray-600",
+      "overline": "text-xs tracking-[0.2em] uppercase font-semibold text-[#2B4C3B]"
+    }
+  },
+  "colors": {
+    "background": {
+      "default": "#FAFAFA",
+      "paper": "#FFFFFF",
+      "subtle": "#F5F6F4",
+      "dark_section": "#1B241E"
+    },
+    "brand": {
+      "forest_green": "#1B3B2B",
+      "tea_leaf": "#2B4C3B",
+      "mountain_blue": "#2C3E50",
+      "sunrise_orange": "#E07A5F",
+      "golden_yellow": "#F2CC8F",
+      "earth_brown": "#8C6A5D"
+    },
+    "text": {
+      "primary": "#1A1A1A",
+      "secondary": "#4A5568",
+      "muted": "#718096",
+      "inverse": "#FFFFFF"
+    },
+    "ui": {
+      "border": "#E2E8F0",
+      "border_dark": "#2D3748",
+      "success": "#38A169",
+      "warning": "#DD6B20",
+      "error": "#E53E3E"
+    }
+  },
+  "layout_and_spacing": {
+    "container": "max-w-7xl mx-auto px-6 sm:px-8 md:px-12",
+    "section_gap": "py-24 md:py-32",
+    "card_padding": "p-6 sm:p-8 md:p-10",
+    "border_radius": {
+      "sm": "rounded-md",
+      "md": "rounded-xl",
+      "lg": "rounded-2xl",
+      "full": "rounded-full"
+    },
+    "grids": {
+      "marketing_bento": "grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8",
+      "dashboard": "grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6"
+    }
+  },
+  "surfaces": {
+    "hero_search_card": "backdrop-blur-2xl bg-white/70 backdrop-saturate-150 border border-white/40 shadow-[0_8px_32px_rgba(0,0,0,0.08)] rounded-2xl",
+    "standard_card": "bg-white border border-gray-100 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300 rounded-2xl",
+    "dashboard_widget": "bg-white border border-gray-200 rounded-xl p-6 shadow-sm",
+    "dark_card": "bg-[#2B4C3B] text-white border border-white/10 shadow-xl rounded-2xl"
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-[#1B3B2B] text-white hover:bg-[#2B4C3B] hover:text-white px-8 py-3.5 rounded-full font-medium transition-colors inline-flex items-center justify-center",
+      "secondary": "bg-white text-[#1B3B2B] border-2 border-[#1B3B2B] hover:bg-[#F5F6F4] px-8 py-3.5 rounded-full font-medium transition-colors inline-flex items-center justify-center",
+      "ghost": "text-gray-600 hover:text-[#1B3B2B] hover:bg-gray-100 px-4 py-2 rounded-lg transition-colors inline-flex items-center justify-center"
+    },
+    "navigation": "Sticky top-0 z-50 backdrop-blur-xl bg-white/80 border-b border-gray-100/50",
+    "inputs": "bg-gray-50 border border-gray-200 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-[#2B4C3B] focus:border-transparent outline-none transition-all w-full text-base",
+    "badges": "inline-flex items-center px-3 py-1 rounded-full text-xs font-medium uppercase tracking-wider"
+  },
+  "animation_and_motion": {
+    "scroll": "Use Lenis for premium momentum scrolling to give a heavy, luxury feel.",
+    "reveals": "Framer Motion for staggered fade-up on text and bento grids (y: 20, opacity: 0 -> 1) with spring physics.",
+    "hover": "Subtle scale (1.02) and ambient shadow increase for clickable cards. Images inside cards should zoom slightly (scale 1.05) on hover.",
+    "microinteractions": "Magnetic effect on primary CTA buttons and critical links."
+  },
+  "media_assets": {
+    "hero_backgrounds": [
+      {
+        "url": "https://images.pexels.com/photos/103875/pexels-photo-103875.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=1080&w=1920",
+        "description": "Scenic view of tea plantations and lush hills in Darjeeling, perfect for main hero background",
+        "category": "hero"
+      },
+      {
+        "url": "https://images.pexels.com/photos/26764486/pexels-photo-26764486.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=1080&w=1920",
+        "description": "Serene view of Darjeeling's green tea plantations with misty mountains, great alternative hero",
+        "category": "hero_alternate"
+      }
+    ],
+    "experiences_and_packages": [
+      {
+        "url": "https://images.pexels.com/photos/31477804/pexels-photo-31477804.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Darjeeling toy train at station with travelers",
+        "category": "package_toy_train"
+      },
+      {
+        "url": "https://images.pexels.com/photos/18943817/pexels-photo-18943817.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Vintage steam locomotive chugs through lush forest in Darjeeling",
+        "category": "package_heritage"
+      },
+      {
+        "url": "https://images.pexels.com/photos/18066615/pexels-photo-18066615.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "SUV navigating scenic mountain road during sunset",
+        "category": "package_adventure"
+      }
+    ],
+    "vehicles": [
+      {
+        "url": "https://images.pexels.com/photos/9920226/pexels-photo-9920226.jpeg",
+        "description": "White SUV travels on a rugged dirt road through a mountainous forest",
+        "category": "vehicle_suv"
+      }
+    ],
+    "testimonials_and_drivers": [
+      {
+        "url": "https://images.pexels.com/photos/11731247/pexels-photo-11731247.jpeg",
+        "description": "Stylish young man posing confidently - use for Driver Profile/Testimonial",
+        "category": "driver_portrait"
+      },
+      {
+        "url": "https://images.pexels.com/photos/36998125/pexels-photo-36998125.jpeg",
+        "description": "Two young women smiling in India - use for Tourist Testimonial",
+        "category": "tourist_portrait"
+      }
+    ]
+  },
+  "testing_attributes": {
+    "standard": "All interactive elements and key informational elements MUST include a data-testid attribute.",
+    "convention": "kebab-case, role-based",
+    "examples": ["data-testid='hero-search-button'", "data-testid='driver-earnings-widget'", "data-testid='package-card-toy-train'"]
+  },
+  "instructions_to_main_agent": [
+    "Use pure HTML + Tailwind for marketing pages to achieve bento grid asymmetry, overlapping elements, and high-end editorial layouts.",
+    "Use customized Shadcn UI components for complex interactions (Forms, Select, Calendar, Tabs, Dialogs, Dashboards).",
+    "Implement the 'Crystal Glass' strategy for the Hero Search Card (backdrop-blur-2xl bg-white/70 backdrop-saturate-150 with a delicate 1px white inner border) - avoid muddy gray transparency.",
+    "Never center text blindly; left-align paragraphs and dense content for better readability. Reserve centered alignment for artistic/hero moments.",
+    "Ensure all headings use Cormorant Garamond (serif) and all body/UI text uses Outfit (sans-serif) to maintain the Nat Geo / Awwwards luxury aesthetic.",
+    "Apply 'data-testid' to all buttons, links, inputs, and major interactive widgets to satisfy automated testing requirements.",
+    "Avoid standard Bootstrap-style equal columns on the marketing homepage. Use asymmetrical bento grids (e.g., md:col-span-8 and md:col-span-4).",
+    "In the Admin, Driver, and Tourist dashboards, use the 'Control Room' grid layout (dense, flat cards, border-gray-200, no drop-shadows by default) to prioritize scanability and data clarity."
+  ]
+}
