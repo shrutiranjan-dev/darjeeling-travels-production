@@ -1,18 +1,18 @@
-import requests, json
+import requests
 
 API_KEY = "rnd_4aNa2VifhroK1wzaGpzDUYRqBQmt"
 SERVICE_ID = "srv-d95avc0k1i2s73a03pl0"
-headers = {"Authorization": f"Bearer {API_KEY}"}
+headers = {"Authorization": f"Bearer {API_KEY}", "Content-Type": "application/json"}
 
-# Get all deploys
-r = requests.get(f"https://api.render.com/v1/services/{SERVICE_ID}/deploys?limit=5", headers=headers)
+# PUT replaces ALL env vars, so set them all at once
+body = [
+    {"key": "MONGO_URL", "value": "mongodb+srv://shrutiranjanmaji35_db_user:ziIig67B9NqEQoUs@cluster0.5scg7dd.mongodb.net/?appName=Cluster0"},
+    {"key": "DB_NAME", "value": "darjeeling_travels"},
+    {"key": "JWT_SECRET", "value": "darjeeling-production-secret-2026"},
+    {"key": "CORS_ORIGINS", "value": "https://frontend-sage-pi-59.vercel.app"},
+]
+
+r = requests.put(f"https://api.render.com/v1/services/{SERVICE_ID}/env-vars", json=body, headers=headers)
+print("Status:", r.status_code)
 for item in r.json():
-    d = item["deploy"]
-    print(f"  {d['id']:40s} status={d['status']:20s} trigger={d.get('trigger',''):15s} msg={d['commit']['message'][:50]}")
-
-# Get latest deploy full info
-latest = r.json()[0]["deploy"]
-r2 = requests.get(f"https://api.render.com/v1/services/{SERVICE_ID}/deploys/{latest['id']}", headers=headers)
-info = r2.json()
-print("\n=== LATEST DEPLOY FULL ===")
-print(json.dumps(info, indent=2, default=str))
+    print(f"  {item['envVar']['key']}: {item['envVar']['value'][:30]}...")
